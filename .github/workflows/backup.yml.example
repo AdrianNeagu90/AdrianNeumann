@@ -1,0 +1,29 @@
+# Backup extern gratuit: copiați acest fișier ca .github/workflows/backup.yml într-un depozit PRIVAT
+# și adăugați secretul SUPABASE_DB_URL (Settings → Secrets → Actions).
+# Șirul de conexiune: Supabase Dashboard → Connect → Session pooler (postgresql://postgres.<ref>:<parola>@...:5432/postgres)
+name: Backup zilnic bază de date
+
+on:
+  schedule:
+    - cron: '17 1 * * *' # zilnic la 01:17 UTC
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalează clientul PostgreSQL 17
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17 || sudo apt-get install -y postgresql-client
+      - name: pg_dump (schema public + auth.users)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p backup
+          pg_dump "$DB_URL" --schema=public --no-owner --no-privileges -Fc -f backup/nordbistro_$(date +%F).dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordbistro-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 90

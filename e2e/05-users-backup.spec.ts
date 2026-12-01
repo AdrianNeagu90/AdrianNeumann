@@ -1,0 +1,60 @@
+import { test, expect } from '@playwright/test'
+import { login } from './helpers'
+import { sql, USERS } from './db'
+
+test('administratorul creează un cont, utilizatorul se autentifică cu rolul primit, apoi contul este dezactivat', async ({ page, browser }) => {
+  const email = `barman.e2e.${Date.now()}@nordbistro.local`
+  await login(page, USERS.admin)
+  await page.goto('/utilizatori')
+  await page.getByTestId('add-user').click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Nume complet').fill('Ștefan Țăranu')
+  await d.getByLabel('E-mail').fill(email)
+  await d.getByLabel(/Parolă inițială/).fill('ParolaSigura123')
+  await d.getByRole('button', { name: 'Creează contul' }).click()
+  await expect(page.getByText('Contul a fost creat.', { exact: false })).toBeVisible()
+  expect(sql(`select r.role from user_roles r join profiles p on p.id = r.user_id where p.email = '${email}'`)).toBe('barman')
+
+  const ctx = await browser.newContext()
+  const p2 = await ctx.newPage()
+  await p2.goto('/autentificare')
+  await p2.fill('#email', email)
+  await p2.fill('#password', 'ParolaSigura123')
+  await p2.click('button[type=submit]')
+  await expect(p2).toHaveURL(/\/bar\/ture/)
+  await expect(p2.getByText('Ștefan Țăranu').first()).toBeVisible()
+
+  await page.getByRole('row', { name: new RegExp(email.replace(/\./g, '\\.')) }).getByRole('button', { name: 'Dezactivează' }).click()
+  await expect(page.getByText('Cont dezactivat.')).toBeVisible()
+  const p3 = await ctx.newPage()
+  await p3.goto('/autentificare')
+  await p3.evaluate(() => localStorage.clear())
+  await p3.goto('/autentificare')
+  await p3.fill('#email', email)
+  await p3.fill('#password', 'ParolaSigura123')
+  await p3.click('button[type=submit]')
+  await expect(p3.getByRole('alert')).toContainText(/dezactivat/)
+  await ctx.close()
+})
+
+test('backup JSON complet și restaurare cu confirmare explicită și copie automată prealabilă', async ({ page }) => {
+  await login(page, USERS.admin)
+  await page.goto('/backup')
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup-json').click()])
+  const file = await dl.path()
+  expect(dl.suggestedFilename()).toMatch(/NordBistro_backup_.*\.json/)
+  const before = sql(`select count(*) from products`)
+
+  sql(`update products set name = 'Modificat după backup' where name = 'Mere'`)
+  await page.getByTestId('restore-file').setInputFiles(file!)
+  const d = page.getByRole('dialog')
+  await expect(d).toContainText('Previzualizare restaurare')
+  await expect(d.getByRole('button', { name: 'Înlocuiește datele' })).toBeDisabled()
+  await d.getByLabel(/Tastați/).fill('RESTAURARE')
+  const [pre] = await Promise.all([page.waitForEvent('download'), d.getByRole('button', { name: 'Înlocuiește datele' }).click()])
+  expect(pre.suggestedFilename()).toMatch(/inainte_de_restaurare/)
+  await expect(page.getByText('Restaurarea a fost finalizată.', { exact: false })).toBeVisible()
+  expect(sql(`select count(*) from products where name = 'Mere'`)).toBe('1')
+  expect(sql(`select count(*) from products`)).toBe(before)
+  expect(Number(sql(`select count(*) from backups where kind = 'pre_restaurare'`))).toBeGreaterThanOrEqual(1)
+})

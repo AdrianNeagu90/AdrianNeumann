@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pornește Supabase local
+        run: npx supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit,storage-api
+      - name: Teste bază de date (RLS, fluxuri, import, backup, migrări)
+        run: npm run test:db
+      - name: Teste end-to-end
+        run: |
+          npx playwright install --with-deps chromium
+          npx supabase functions serve --no-verify-jwt &
+          npm run test:e2e
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+      - run: npm run build

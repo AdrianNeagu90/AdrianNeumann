@@ -13,3 +13,5 @@ supabase/.branches
 supabase/.temp
 supabase/.env
 supabase/signing_keys.json
+supabase/functions/.local-ca.crt
+supabase/functions/.env.local

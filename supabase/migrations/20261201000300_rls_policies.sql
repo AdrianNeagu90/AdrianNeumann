@@ -122,6 +122,8 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if app.restoring() or app.in_rpc() then return new; end if;
+  -- Funcția server admin-users rulează cu rolul service_role (verifică ea însăși că apelantul este administrator).
+  if coalesce(auth.jwt() ->> 'role', '') = 'service_role' then return new; end if;
   if not app.is_admin() and (new.active is distinct from old.active or new.email is distinct from old.email) then
     raise exception 'Nu aveți permisiunea de a modifica acest câmp.' using errcode = '42501';
   end if;

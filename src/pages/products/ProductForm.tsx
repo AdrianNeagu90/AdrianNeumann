@@ -55,8 +55,8 @@ export function ProductForm({ open, onOpenChange, product }: { open: boolean; on
   async function save() {
     setError(null)
     if (!d.name.trim()) return setError('Denumirea este obligatorie.')
-    if (!d.category_id) return setError('Selectați categoria.')
     if (duplicate) return setError(`Există deja produsul „${duplicate.name}” (${duplicate.code}).`)
+    if (!d.category_id) return setError('Selectați categoria.')
     if (!(d.package_qty > 0) || !(d.portion_qty > 0)) return setError('Volumul ambalajului și cantitatea porției trebuie să fie mai mari decât zero.')
     setBusy(true)
     const payload = {

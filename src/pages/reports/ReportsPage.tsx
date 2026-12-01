@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, Play } from 'lucide-react'
 import { PageHeader, ErrorState } from '@/components/common/Page'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/common/DateInput'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ExportMenu } from '@/components/common/ExportMenu'
@@ -72,8 +72,8 @@ export default function ReportsPage() {
             <div className="flex flex-wrap items-end gap-3">
               {def.filters.includes('period') && (
                 <>
-                  <div className="grid gap-1"><Label className="text-xs">De la</Label><Input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className="w-40" /></div>
-                  <div className="grid gap-1"><Label className="text-xs">Până la</Label><Input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className="w-40" /></div>
+                  <div className="grid gap-1"><Label className="text-xs">De la</Label><DateInput value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className="w-40" /></div>
+                  <div className="grid gap-1"><Label className="text-xs">Până la</Label><DateInput value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className="w-40" /></div>
                   <div className="grid gap-1"><Label className="text-xs">Lună</Label>
                     <Select value={f.from.slice(5, 7)} onValueChange={(m) => setMonth(`${f.from.slice(0, 4)}-${m}`)}>
                       <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>

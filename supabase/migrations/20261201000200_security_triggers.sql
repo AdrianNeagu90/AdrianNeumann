@@ -86,8 +86,9 @@ begin
 end;
 $$;
 
-grant usage on schema app to authenticated;
-grant execute on all functions in schema app to authenticated;
+grant usage on schema app to authenticated, service_role;
+grant execute on all functions in schema app to authenticated, service_role;
+alter default privileges in schema app grant execute on functions to authenticated, service_role;
 revoke execute on all functions in schema app from anon, public;
 grant execute on function app.normalize_name(text) to anon, authenticated;
 grant execute on function app.initcap_first(text) to anon, authenticated;

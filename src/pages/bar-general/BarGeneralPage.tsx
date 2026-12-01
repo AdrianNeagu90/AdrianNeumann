@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react'
 import { PageHeader, EmptyState, Loading, ErrorState, SessionStatusBadge } from '@/components/common/Page'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/common/DateInput'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/common/Dialogs'
@@ -58,8 +58,8 @@ export default function BarGeneralPage() {
         actions={editable && <Button onClick={() => setNewOpen(true)} data-testid="new-bar-session"><Plus /> Inventar nou</Button>}
       />
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div className="grid gap-1"><Label className="text-xs">De la</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" /></div>
-        <div className="grid gap-1"><Label className="text-xs">Până la</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" /></div>
+        <div className="grid gap-1"><Label className="text-xs">De la</Label><DateInput value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" /></div>
+        <div className="grid gap-1"><Label className="text-xs">Până la</Label><DateInput value={to} onChange={(e) => setTo(e.target.value)} className="w-40" /></div>
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : !q.data?.length ? (
         <EmptyState title="Niciun inventar în perioada selectată" description="Creați primul inventar general de bar. Stocul inițial se preia din ultimul inventar finalizat." action={editable && <Button onClick={() => setNewOpen(true)}><Plus /> Inventar nou</Button>} />
@@ -115,7 +115,7 @@ export default function BarGeneralPage() {
           }
         }}
       >
-        <div className="grid gap-1.5"><Label>Data inventarului</Label><Input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} data-testid="new-bar-date" /></div>
+        <div className="grid gap-1.5"><Label>Data inventarului</Label><DateInput value={newDate} onChange={(e) => setNewDate(e.target.value)} data-testid="new-bar-date" /></div>
       </ConfirmDialog>
       <ConfirmDialog
         open={!!del}

@@ -6,7 +6,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { PageHeader, Loading, ErrorState, EmptyState, SessionStatusBadge } from '@/components/common/Page'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/common/DateInput'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table'
@@ -113,7 +113,7 @@ function KitchenList() {
             navigate(`/bucatarie/${id}`)
           } catch (e) { toast.error(toRomanianError(e)) }
         }}>
-        <div className="grid gap-1.5"><Label>Data inventarului</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={!alt} /></div>
+        <div className="grid gap-1.5"><Label>Data inventarului</Label><DateInput value={date} onChange={(e) => setDate(e.target.value)} disabled={!alt} /></div>
       </ConfirmDialog>
       <ConfirmDialog open={!!del} onOpenChange={(o) => !o && setDel(null)} title="Ștergere ciornă" destructive confirmLabel="Șterge" description={`Ciorna din ${formatDate(del?.inventory_date)} va fi ștearsă.`}
         onConfirm={async () => {

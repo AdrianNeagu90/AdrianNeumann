@@ -5,6 +5,7 @@ import { Loader2, PlayCircle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/common/DateInput'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/hooks/useAuth'
@@ -59,8 +60,8 @@ export function StartShiftForm({ onStarted }: { onStarted: (id: string) => void 
         >
           <div className="grid gap-1.5"><Label htmlFor="barman">Nume barman</Label><Input id="barman" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-base" required /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-1.5"><Label htmlFor="start">Data început tură</Label><Input id="start" type="date" value={start} onChange={(e) => { setStart(e.target.value); setEnd(null) }} className="h-12 text-base" required /></div>
-            <div className="grid gap-1.5"><Label htmlFor="end">Data sfârșit tură</Label><Input id="end" type="date" value={endDate} min={start} onChange={(e) => setEnd(e.target.value)} className="h-12 text-base" required /></div>
+            <div className="grid gap-1.5"><Label htmlFor="start">Data început tură</Label><DateInput id="start" value={start} onChange={(e) => { setStart(e.target.value); setEnd(null) }} className="h-12 text-base" required /></div>
+            <div className="grid gap-1.5"><Label htmlFor="end">Data sfârșit tură</Label><DateInput id="end" value={endDate} min={start} onChange={(e) => setEnd(e.target.value)} className="h-12 text-base" required /></div>
           </div>
           <p className="text-xs text-muted-foreground">Durată: {duration} {duration === 1 ? 'zi' : 'zile'} (implicit {days}, maxim {maxDays}) · Ora deschiderii: {formatTime(new Date())}</p>
           <div className="grid gap-1.5"><Label htmlFor="notes">Observații</Label><Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>

@@ -489,7 +489,7 @@ begin
   -- 2) Înlocuire în ordinea inversă a dependențelor (triggerele de protecție sunt suspendate doar în această tranzacție).
   perform set_config('app.restoring', 'on', true);
   for i in reverse cardinality(v_tables) .. 1 loop
-    execute format('delete from public.%I', v_tables[i]);
+    execute format('delete from public.%I where true', v_tables[i]);
   end loop;
 
   foreach t in array v_tables loop

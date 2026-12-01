@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Search } from 'lucide-react'
 import { PageHeader, Loading, ErrorState, EmptyState } from '@/components/common/Page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/common/DateInput'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ExportMenu } from '@/components/common/ExportMenu'
@@ -62,8 +63,8 @@ export default function AuditPage() {
           rows: (q.data?.rows ?? []).map((r) => ({ ...r, user: r.user_name || r.user_email || 'Sistem', action: ACTIONS[r.action] ?? r.action, old: fmtVal(r.old_values), new: fmtVal(r.new_values) })),
         })} />} />
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div className="grid gap-1"><Label className="text-xs">De la</Label><Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0) }} className="w-40" /></div>
-        <div className="grid gap-1"><Label className="text-xs">Până la</Label><Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(0) }} className="w-40" /></div>
+        <div className="grid gap-1"><Label className="text-xs">De la</Label><DateInput value={from} onChange={(e) => { setFrom(e.target.value); setPage(0) }} className="w-40" /></div>
+        <div className="grid gap-1"><Label className="text-xs">Până la</Label><DateInput value={to} onChange={(e) => { setTo(e.target.value); setPage(0) }} className="w-40" /></div>
         <div className="grid gap-1"><Label className="text-xs">Modul</Label>
           <Select value={module} onValueChange={(v) => { setModule(v); setPage(0) }}><SelectTrigger className="w-48"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Toate</SelectItem>{MODULES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
         <div className="grid gap-1"><Label className="text-xs">Acțiune</Label>

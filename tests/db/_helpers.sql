@@ -52,3 +52,14 @@ begin
 end $$;
 
 grant execute on all functions in schema tests to authenticated, anon;
+
+-- Pornim de la date tranzacționale curate (totul este anulat la final prin ROLLBACK).
+select set_config('app.restoring', 'on', true);
+delete from public.stock_movements;
+delete from public.bar_shift_items; delete from public.bar_shifts;
+delete from public.bar_inventory_items; delete from public.bar_inventory_sessions;
+delete from public.kitchen_inventory_items; delete from public.kitchen_inventory_sessions;
+delete from public.import_history; delete from public.backups;
+delete from public.products where code like 'E2E-%' or code = 'T-1' or name_normalized like '%e2e%';
+update public.products set purchase_price = null, sale_price = null, min_stock = null;
+select set_config('app.restoring', 'off', true);

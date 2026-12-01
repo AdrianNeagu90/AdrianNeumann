@@ -123,9 +123,9 @@ export default function UsersPage() {
           } catch (e) { toast.error(toRomanianError(e)) }
         }}>
         <div className="grid gap-3">
-          <div className="grid gap-1.5"><Label>Nume complet</Label><Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></div>
-          <div className="grid gap-1.5"><Label>E-mail</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-          <div className="grid gap-1.5"><Label>Parolă inițială (min. 8 caractere)</Label><Input type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></div>
+          <div className="grid gap-1.5"><Label htmlFor="u-name">Nume complet</Label><Input id="u-name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="u-email">E-mail</Label><Input id="u-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="u-pass">Parolă inițială (min. 8 caractere)</Label><Input id="u-pass" type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></div>
           <div className="grid gap-1.5"><Label>Rol</Label>
             <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as AppRole })}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{(Object.keys(ROLE_LABELS) as AppRole[]).map((r) => <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select>
@@ -136,7 +136,7 @@ export default function UsersPage() {
         onConfirm={async () => {
           try { await adminCall({ action: 'reset_password', user_id: pwd!.user.id, password: pwd!.password }); toast.success('Parola a fost schimbată.'); setPwd(null) } catch (e) { toast.error(toRomanianError(e)) }
         }}>
-        <div className="grid gap-1.5"><Label>Parolă nouă (min. 8 caractere)</Label><Input value={pwd?.password ?? ''} onChange={(e) => setPwd((p) => (p ? { ...p, password: e.target.value } : p))} autoComplete="new-password" /></div>
+        <div className="grid gap-1.5"><Label htmlFor="u-newpass">Parolă nouă (min. 8 caractere)</Label><Input id="u-newpass" value={pwd?.password ?? ''} onChange={(e) => setPwd((p) => (p ? { ...p, password: e.target.value } : p))} autoComplete="new-password" /></div>
       </ConfirmDialog>
     </div>
   )

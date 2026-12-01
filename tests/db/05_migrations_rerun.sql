@@ -20,6 +20,7 @@ set client_min_messages = warning;
 \i supabase/migrations/20261201000500_imports_backup.sql
 \i supabase/migrations/20261201000600_reports_dashboard.sql
 \i supabase/migrations/20261201000700_reference_data.sql
+\i supabase/migrations/20261201000800_fk_indexes.sql
 set client_min_messages = notice;
 
 select tests.ok((select p from before_counts) = (select count(*) from public.products), 're-rularea migrărilor nu duplică/șterge produse');

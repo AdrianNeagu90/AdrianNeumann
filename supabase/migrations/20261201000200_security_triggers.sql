@@ -445,6 +445,9 @@ begin
      or new.inventory_date is distinct from old.inventory_date and old.status <> 'ciorna' then
     raise exception 'Statusul inventarului se modifică doar prin finalizare / redeschidere.' using errcode = 'P0001';
   end if;
+  if new.inventory_date is distinct from old.inventory_date and not app.is_admin() then
+    raise exception 'Doar administratorul poate modifica data inventarului.' using errcode = '42501';
+  end if;
   if old.status = 'finalizat' and (new.notes is distinct from old.notes) then
     raise exception 'Inventarul este finalizat și blocat.' using errcode = 'P0001';
   end if;

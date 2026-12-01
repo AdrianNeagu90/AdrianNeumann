@@ -153,7 +153,7 @@ export const REPORTS: ReportDef[] = [
         title: 'Raport vânzări bar', period: period(f), subtitle: `Sursă: ${SRC[src]}`, filename: `Vanzari_bar_${f.from}_${f.to}`, groupBy: 'category_name',
         columns: [
           { key: 'product_name', header: 'Produs', width: 30 }, { key: 'unit', header: 'U.M.' },
-          { key: 'cantitate', header: 'Cantitate vândută', type: 'qty', total: true }, { key: 'valoare', header: 'Valoare vândută', type: 'money', total: true },
+          { key: 'cantitate', header: 'Cantitate vândută', type: 'qty' }, { key: 'valoare', header: 'Valoare vândută', type: 'money', total: true },
           { key: 'valoare_protocol', header: 'Valoare protocol', type: 'money', total: true },
         ],
         rows,

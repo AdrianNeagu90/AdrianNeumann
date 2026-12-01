@@ -84,8 +84,12 @@ export async function buildPdf(rep: ReportDoc): Promise<JsPDF> {
   const labelIdx = Math.max(0, cols.findIndex((c) => !c.total && (c.type === 'text' || !c.type)))
   type Cell = string | { content: string; colSpan?: number; styles?: Record<string, unknown> }
   const body: Cell[][] = []
+  const isNum = (c: ReportColumn) => !!c.type && c.type !== 'text' && c.type !== 'date' && c.type !== 'datetime'
   const lineRow = (text: string, totals: Record<string, number> | null, style: Record<string, unknown>) =>
-    cols.map((c, i) => ({ content: i === labelIdx ? text : totals && c.total ? formatCell(c, totals[c.key]) : '', styles: style }))
+    cols.map((c, i) => ({
+      content: i === labelIdx ? text : totals && c.total ? formatCell(c, totals[c.key]) : '',
+      styles: { ...style, halign: (i !== labelIdx && isNum(c) ? 'right' : 'left') as 'right' | 'left' },
+    }))
 
   for (const g of groupRows(rep)) {
     if (g.group !== null) body.push(lineRow(g.group, null, { fontStyle: 'bold', fillColor: [239, 235, 227] }))
@@ -103,7 +107,7 @@ export async function buildPdf(rep: ReportDoc): Promise<JsPDF> {
     styles: { font: 'Liberation', fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
     headStyles: { font: 'Liberation', fontStyle: 'bold', fillColor: [47, 93, 70], textColor: 255 },
     footStyles: { font: 'Liberation', fontStyle: 'bold', fillColor: [229, 238, 232], textColor: [29, 35, 32] },
-    columnStyles: Object.fromEntries(cols.map((c, i) => [i, { halign: c.type && c.type !== 'text' && c.type !== 'date' && c.type !== 'datetime' ? 'right' : 'left' }])),
+    columnStyles: Object.fromEntries(cols.map((c, i) => [i, { halign: isNum(c) ? 'right' : 'left' }])),
     margin: { left: 14, right: 14, bottom: 14 },
     didDrawPage: () => {
       const pageCount = doc.getNumberOfPages()

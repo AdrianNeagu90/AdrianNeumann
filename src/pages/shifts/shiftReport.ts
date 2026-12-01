@@ -51,7 +51,7 @@ export function buildShiftReport(shift: Shift, items: ShiftItem[], onlyMoved = t
       { key: 'product_name', header: 'Produs', width: 30 },
       { key: 'unit_label', header: 'U.M.', width: 8 },
       { key: 'stoc_initial', header: 'Stoc început', type: 'qty' },
-      { key: 'intrari', header: 'Intrări', type: 'qty', total: true },
+      { key: 'intrari', header: 'Intrări', type: 'qty' },
       { key: 'iesiri_fara_vanzare', header: 'Ieșiri fără vânzare', type: 'qty' },
       { key: 'protocol', header: 'Protocol', type: 'qty' },
       { key: 'stoc_final', header: 'Stoc final', type: 'qty' },

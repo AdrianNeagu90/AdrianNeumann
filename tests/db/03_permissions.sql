@@ -51,3 +51,8 @@ select tests.throws($$select count(*) from public.products$$, 'permission denied
 select tests.throws($$select public.start_shift('2026-12-01', '2026-12-02')$$, 'permission denied', 'anonim: fără acces la funcții');
 reset role;
 select tests.throws($$update public.audit_logs set action = 'x'$$, 'nu poate fi modificat', 'auditul este imuabil chiar și pentru proprietarul bazei');
+
+-- Personalul de bucătărie nu poate muta data inventarului (doar administratorul).
+set local role authenticated;
+select tests.as_user('bucatar@nordbistro.local');
+select tests.throws($$update public.kitchen_inventory_sessions set inventory_date = '2026-07-15'$$, 'Doar administratorul', 'bucătărie: nu poate schimba data inventarului');

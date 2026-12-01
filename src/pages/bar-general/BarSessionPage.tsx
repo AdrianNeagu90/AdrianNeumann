@@ -248,7 +248,7 @@ export default function BarSessionPage() {
                   !(sort === 'cat' && isCollapsed) && (
                     <tr key={i.id} className={cn('hover:bg-muted/40', neg && 'bg-danger-bg', !neg && low && 'bg-warning-bg')}>
                       <td className="px-2 py-1 text-xs text-muted-foreground">{r + 1 + page * PAGE}</td>
-                      <td className="px-2 py-1 font-medium">{i.product_name}</td>
+                      <td className="min-w-[180px] px-2 py-1 font-medium">{i.product_name}</td>
                       <td className="px-2 py-1 text-xs text-muted-foreground">{i.category_name}</td>
                       <td className="px-2 py-1 text-xs">{UNIT_LABELS[i.unit]}</td>
                       {FIELDS.map((f) => (

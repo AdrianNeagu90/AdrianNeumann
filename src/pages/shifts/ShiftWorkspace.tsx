@@ -234,17 +234,22 @@ export function ShiftWorkspace({ shift, onChanged }: { shift: Shift; onChanged?:
                           />
                         ) : <p className="num text-sm font-semibold">{formatNumber(r.stoc_final)}</p>}
                       </div>
-                      <div className="text-right">
-                        <Label className="mb-1 block text-[11px] text-muted-foreground lg:hidden">Cant. vândută</Label>
-                        <p className={cn('flex h-12 items-center justify-end text-lg font-semibold tabular-nums lg:h-8 lg:text-sm', r.discrepancy && 'text-destructive')} data-testid={`sold-${r.product_name}`}>
-                          {r.cantitate_vanduta === null ? '—' : `${formatNumber(r.cantitate_vanduta)} ${UNIT_SHORT[r.unit]}`}
-                          {r.discrepancy && <AlertTriangle className="ml-1 h-4 w-4" aria-label="Diferență negativă" />}
-                        </p>
+                      {/* Telefon: cantitatea și valoarea vândută într-o singură celulă */}
+                      <div className="text-right lg:hidden">
+                        <Label className="mb-1 block text-[11px] text-muted-foreground">Vândut</Label>
+                        <div className="flex h-12 flex-col items-end justify-center leading-tight">
+                          <span className={cn('text-sm font-semibold tabular-nums', r.discrepancy && 'text-destructive')} data-testid={`sold-${r.product_name}`}>
+                            {r.cantitate_vanduta === null ? '—' : `${formatNumber(r.cantitate_vanduta)} ${UNIT_SHORT[r.unit]}`}
+                            {r.discrepancy && <AlertTriangle className="ml-1 inline h-3.5 w-3.5" aria-label="Diferență negativă" />}
+                          </span>
+                          <span className="text-base font-semibold tabular-nums text-primary" data-testid={`value-${r.product_name}`}>{formatMoney(r.valoare_vanduta)}</span>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <Label className="mb-1 block text-[11px] text-muted-foreground lg:hidden">Valoare vândută</Label>
-                        <p className="flex h-12 items-center justify-end text-lg font-semibold tabular-nums text-primary lg:h-8 lg:text-sm" data-testid={`value-${r.product_name}`}>{formatMoney(r.valoare_vanduta)}</p>
-                      </div>
+                      <p className={cn('hidden h-8 items-center justify-end text-sm font-semibold tabular-nums lg:flex', r.discrepancy && 'text-destructive')}>
+                        {r.cantitate_vanduta === null ? '—' : `${formatNumber(r.cantitate_vanduta)} ${UNIT_SHORT[r.unit]}`}
+                        {r.discrepancy && <AlertTriangle className="ml-1 h-4 w-4" aria-label="Diferență negativă" />}
+                      </p>
+                      <p className="hidden h-8 items-center justify-end text-sm font-semibold tabular-nums text-primary lg:flex">{formatMoney(r.valoare_vanduta)}</p>
                     </div>
                     {(editable || r.notes) && (
                       <div className="mt-2 lg:col-span-8 lg:mt-0">

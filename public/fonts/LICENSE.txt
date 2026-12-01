@@ -1,0 +1,3 @@
+Liberation Sans – Copyright (c) 2012 Red Hat, Inc.
+Licențiat sub SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+Folosit pentru exportul PDF cu diacritice românești (ă, â, î, ș, ț).

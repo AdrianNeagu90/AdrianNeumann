@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #faf8f4;
+  --foreground: #1d2320;
+  --card: #ffffff;
+  --card-foreground: #1d2320;
+  --popover: #ffffff;
+  --popover-foreground: #1d2320;
+  --primary: #2f5d46;
+  --primary-foreground: #f6f3ec;
+  --secondary: #efebe3;
+  --secondary-foreground: #26302b;
+  --muted: #f1eee8;
+  --muted-foreground: #6b716c;
+  --accent: #e5eee8;
+  --accent-foreground: #1f3d2e;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --warning: #a86a00;
+  --warning-bg: #fff4dc;
+  --danger-bg: #fdeceb;
+  --success: #2f7d4f;
+  --success-bg: #e6f4ea;
+  --border: #e3ded4;
+  --input: #d9d3c7;
+  --ring: #2f5d46;
+  --sidebar: #22262a;
+  --sidebar-foreground: #d9dcd8;
+  --sidebar-muted: #8d948f;
+  --sidebar-active: #2f3a34;
+  --sidebar-accent: #6fb08a;
+  --radius: 0.6rem;
+}
+
+.dark {
+  --background: #141816;
+  --foreground: #e8e6e1;
+  --card: #1b201d;
+  --card-foreground: #e8e6e1;
+  --popover: #1e2420;
+  --popover-foreground: #e8e6e1;
+  --primary: #5fa57c;
+  --primary-foreground: #0f1a14;
+  --secondary: #252c28;
+  --secondary-foreground: #e3e1dc;
+  --muted: #222825;
+  --muted-foreground: #9aa29c;
+  --accent: #23332a;
+  --accent-foreground: #cfe6d7;
+  --destructive: #f0645a;
+  --destructive-foreground: #1a0d0c;
+  --warning: #f2b84b;
+  --warning-bg: #3a2e12;
+  --danger-bg: #3d1d1b;
+  --success: #6fcf97;
+  --success-bg: #173222;
+  --border: #2d3430;
+  --input: #38403b;
+  --ring: #5fa57c;
+  --sidebar: #101311;
+  --sidebar-foreground: #d3d7d4;
+  --sidebar-muted: #7c847f;
+  --sidebar-active: #1e2a23;
+  --sidebar-accent: #6fb08a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger-bg: var(--danger-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum' 1, 'cv11' 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .sheet-table th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--muted);
+  }
+  .sheet-table td,
+  .sheet-table th {
+    border-bottom: 1px solid var(--border);
+  }
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}

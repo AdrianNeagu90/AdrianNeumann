@@ -11,7 +11,7 @@ Python 3, OpenCV, MediaPipe hand tracking, and Quartz mouse events.
 | Quick pinch (thumb + index) | Left click |
 | Two quick pinches in a row | Double click (open a folder or file) |
 | Touch thumb to pinky (other fingers up) | Double click in one move (open a folder or file) |
-| Pinch, hold about 0.35 s, move, release | Click and drag, then drop |
+| Pinch, hold about 0.6 s, move, release | Click and drag, then drop |
 | Pinch thumb + middle finger | Right click |
 | Index + middle finger up, move the hand up/down | Scroll |
 | Closed fist, held about 0.6 s | Pause / resume tracking |

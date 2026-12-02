@@ -12,7 +12,7 @@ APP="$BUILD_DIR/$APP_NAME.app"
 
 if [ -w /Applications ]; then DEST_DIR="/Applications"; else DEST_DIR="$HOME/Applications"; fi
 
-echo "=== Installing $APP_NAME (version 1.4) ==="
+echo "=== Installing $APP_NAME (version 1.5) ==="
 
 # ---- 1. Find Python 3 --------------------------------------------------------
 find_python() {
@@ -86,8 +86,15 @@ if [ ! -x "$VENV/bin/python" ]; then
 fi
 
 export GESTURE_CONTROL_DATA_DIR="$DATA_DIR"
+export PYTHONUNBUFFERED=1
 cd "$DATA_DIR"
-"$VENV/bin/python" "$SCRIPT" >"$LOG" 2>&1
+EXE="$(cd "$(dirname "$0")/.." && pwd)/MacOS/GestureControl"
+if [ -f "$(dirname "$0")/embedded-python" ]; then
+  # Python runs inside GestureControl itself, so macOS sees one app for permissions.
+  "$EXE" --run >"$LOG" 2>&1
+else
+  "$VENV/bin/python" "$SCRIPT" >"$LOG" 2>&1
+fi
 STATUS=$?
 if [ $STATUS -ne 0 ]; then
   MSG="$(grep -E '\[error\]|Error|error' "$LOG" | tail -n 4 | sed 's/"/\\"/g')"
@@ -100,9 +107,18 @@ exit $STATUS
 LAUNCHER
 chmod +x "$APP/Contents/Resources/launch.sh"
 
-# Main executable: a compiled launcher (so macOS ties Camera/Accessibility
-# permissions to GestureControl). Falls back to the shell script without a compiler.
-if xcode-select -p >/dev/null 2>&1 && cc -O2 -o "$APP/Contents/MacOS/$APP_NAME" "$SRC_DIR/launcher.c" 2>/dev/null; then
+# Main executable: a compiled launcher with Python embedded, so macOS ties the
+# Camera/Accessibility permissions to GestureControl itself. Falls back to a plain
+# launcher, then to the shell script, if that can't be built.
+EMBED_FLAGS=()
+if FLAGS_OUT="$("$VENV/bin/python" "$SRC_DIR/pyembed_flags.py" 2>/dev/null)"; then
+  while IFS= read -r line; do [ -n "$line" ] && EMBED_FLAGS+=("$line"); done <<< "$FLAGS_OUT"
+fi
+if xcode-select -p >/dev/null 2>&1 && [ ${#EMBED_FLAGS[@]} -gt 0 ] && \
+   cc -O2 -o "$APP/Contents/MacOS/$APP_NAME" "$SRC_DIR/launcher.c" "${EMBED_FLAGS[@]}" 2>/dev/null; then
+  touch "$APP/Contents/Resources/embedded-python"
+  echo "Built native launcher with embedded Python."
+elif xcode-select -p >/dev/null 2>&1 && cc -O2 -o "$APP/Contents/MacOS/$APP_NAME" "$SRC_DIR/launcher.c" 2>/dev/null; then
   echo "Built native launcher."
 else
   echo "No C compiler found; using a script launcher (camera prompts may be less reliable)."
@@ -136,7 +152,7 @@ xattr -dr com.apple.quarantine "$DEST_DIR/$APP_NAME.app" 2>/dev/null || true
 
 # One-time cleanup of permissions left stuck by earlier versions of this installer.
 FORCE_RESET=0
-if [ ! -f "$DATA_DIR/.permissions-reset-v1.4" ]; then FORCE_RESET=1; touch "$DATA_DIR/.permissions-reset-v1.4"; fi
+if [ ! -f "$DATA_DIR/.permissions-reset-v1.5" ]; then FORCE_RESET=1; touch "$DATA_DIR/.permissions-reset-v1.5"; fi
 
 if [ "$FORCE_RESET" = 0 ] && [ -n "$OLD_HASH" ] && [ "$OLD_HASH" = "$NEW_HASH" ]; then
   PERMS_RESET=0   # same app signature: existing permissions keep working

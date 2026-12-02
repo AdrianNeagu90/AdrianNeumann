@@ -87,7 +87,7 @@ WINDOW_NAME = "Gesture Control  (Q to quit)"
 # END OF CONFIG
 # =============================================================================
 
-APP_VERSION = "1.4"
+APP_VERSION = "1.5"
 
 import math
 import os

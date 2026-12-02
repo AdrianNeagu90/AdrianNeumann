@@ -596,8 +596,11 @@ def ensure_camera_permission():
     if status == 0:
         print("[info] Asking for camera permission - click Allow in the macOS dialog.")
         answer = {}
-        AVF.AVCaptureDevice.requestAccessForMediaType_completionHandler_(
-            media, lambda granted: answer.setdefault("granted", bool(granted)))
+
+        def on_answer(granted):          # must return None: PyObjC requires a void block
+            answer["granted"] = bool(granted)
+
+        AVF.AVCaptureDevice.requestAccessForMediaType_completionHandler_(media, on_answer)
         deadline = time.monotonic() + 120
         while "granted" not in answer and time.monotonic() < deadline:
             time.sleep(0.1)

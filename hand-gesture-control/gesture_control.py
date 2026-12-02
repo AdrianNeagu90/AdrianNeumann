@@ -36,7 +36,7 @@ MIRROR_CAMERA = True        # mirror the image so moving right moves the cursor 
 # you don't have to stretch your arm to the frame edges. Values are fractions
 # of the frame (0..1). The box is drawn in the preview window.
 ACTIVE_AREA_CENTER = (0.50, 0.45)   # (x, y) centre of the box
-ACTIVE_AREA_SIZE = (0.55, 0.50)     # (width, height) of the box at sensitivity 1.0
+ACTIVE_AREA_SIZE = (0.75, 0.70)     # (width, height) of the box at sensitivity 1.0
 SENSITIVITY = 1.0                   # >1 = smaller box = less hand movement needed
 
 # --- Smoothing (One Euro filter) ---------------------------------------------
@@ -89,7 +89,7 @@ WINDOW_NAME = "Gesture Control  (Q to quit)"
 # END OF CONFIG
 # =============================================================================
 
-APP_VERSION = "1.6"
+APP_VERSION = "1.7"
 
 import math
 import os

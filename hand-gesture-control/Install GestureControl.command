@@ -12,7 +12,7 @@ APP="$BUILD_DIR/$APP_NAME.app"
 
 if [ -w /Applications ]; then DEST_DIR="/Applications"; else DEST_DIR="$HOME/Applications"; fi
 
-echo "=== Installing $APP_NAME (version 1.5) ==="
+echo "=== Installing $APP_NAME (version 1.7) ==="
 
 # ---- 1. Find Python 3 --------------------------------------------------------
 find_python() {

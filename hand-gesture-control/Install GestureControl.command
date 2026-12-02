@@ -46,7 +46,10 @@ echo "Installing dependencies (first time takes a minute or two)..."
 # ---- 3. Build the .app bundle ------------------------------------------------
 echo "Building $APP_NAME.app ..."
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$SRC_DIR/gesture_control.py" "$SRC_DIR/requirements.txt" "$APP/Contents/Resources/"
+# The Python code lives outside the app bundle, so updating it does not change the
+# app's signature (macOS ties Camera/Accessibility permissions to that signature).
+mkdir -p "$DATA_DIR/app"
+cp "$SRC_DIR/gesture_control.py" "$SRC_DIR/requirements.txt" "$DATA_DIR/app/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -74,7 +77,7 @@ cat > "$APP/Contents/Resources/launch.sh" <<'LAUNCHER'
 DATA_DIR="$HOME/Library/Application Support/GestureControl"
 VENV="$DATA_DIR/venv"
 LOG="$DATA_DIR/gesture_control.log"
-RES="$(cd "$(dirname "$0")/.." && pwd)/Resources"
+SCRIPT="$DATA_DIR/app/gesture_control.py"
 mkdir -p "$DATA_DIR"
 
 if [ ! -x "$VENV/bin/python" ]; then
@@ -84,7 +87,7 @@ fi
 
 export GESTURE_CONTROL_DATA_DIR="$DATA_DIR"
 cd "$DATA_DIR"
-"$VENV/bin/python" "$RES/gesture_control.py" >"$LOG" 2>&1
+"$VENV/bin/python" "$SCRIPT" >"$LOG" 2>&1
 STATUS=$?
 if [ $STATUS -ne 0 ]; then
   MSG="$(grep -E '\[error\]|Error|error' "$LOG" | tail -n 4 | sed 's/"/\\"/g')"
@@ -121,23 +124,38 @@ fi
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 
 # ---- 4. Install into Applications ----------------------------------------------
+cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
 mkdir -p "$DEST_DIR"
+OLD_HASH=""
+[ -d "$DEST_DIR/$APP_NAME.app" ] && OLD_HASH="$(cdhash "$DEST_DIR/$APP_NAME.app")"
+NEW_HASH="$(cdhash "$APP")"
 rm -rf "$DEST_DIR/$APP_NAME.app"
 cp -R "$APP" "$DEST_DIR/"
 rm -rf "$BUILD_DIR"
 xattr -dr com.apple.quarantine "$DEST_DIR/$APP_NAME.app" 2>/dev/null || true
 
-# A rebuilt app has a new signature, so permissions saved for the old build no
-# longer match and macOS silently denies them. Clear them so macOS asks again.
-tccutil reset Camera local.gesturecontrol >/dev/null 2>&1 || true
-tccutil reset Accessibility local.gesturecontrol >/dev/null 2>&1 || true
+if [ -n "$OLD_HASH" ] && [ "$OLD_HASH" = "$NEW_HASH" ]; then
+  PERMS_RESET=0   # same app signature: existing permissions keep working
+else
+  # A changed app signature no longer matches saved permissions and macOS would
+  # silently deny them. Clear them so macOS asks again.
+  tccutil reset Camera local.gesturecontrol >/dev/null 2>&1 || true
+  tccutil reset Accessibility local.gesturecontrol >/dev/null 2>&1 || true
+  PERMS_RESET=1
+fi
 
 echo
 echo "Done! $APP_NAME.app is in $DEST_DIR"
 echo
-echo "First launch: allow Camera access when asked, then go to"
-echo "System Settings > Privacy & Security > Accessibility and turn on $APP_NAME"
-echo "(needed to move the mouse). Then quit and reopen the app."
+if [ "$PERMS_RESET" = 1 ]; then
+  echo "Permissions need to be granted (once):"
+  echo "  1. Open $APP_NAME and click Allow for the camera."
+  echo "  2. When asked, open System Settings > Privacy & Security > Accessibility"
+  echo "     and turn on $APP_NAME (needed to move the mouse)."
+  echo "  3. Quit the app with Q and open it again."
+else
+  echo "Updated. Your existing Camera and Accessibility permissions still apply."
+fi
 echo
 open -R "$DEST_DIR/$APP_NAME.app"
 read -n 1 -s -r -p "Press any key to close this window..."

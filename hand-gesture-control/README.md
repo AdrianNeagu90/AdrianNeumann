@@ -43,7 +43,9 @@ relaxed hand movements reach every corner.
 Quit the app with **Q** (or Esc) in its preview window. If it ever stops with an error, a dialog
 shows what happened, and the full log is in `~/Library/Application Support/GestureControl/gesture_control.log`.
 To update the app after changing `gesture_control.py`, double-click the installer again.
-(Rebuilding can make macOS ask for the permissions again.)
+Updates keep your Camera and Accessibility permissions. If the mouse ever stops responding,
+the preview shows a red **MOUSE BLOCKED** banner: turn **GestureControl** on in Accessibility
+(or off and on again) and reopen the app.
 
 To uninstall, delete `GestureControl.app` from Applications and the folder
 `~/Library/Application Support/GestureControl`.

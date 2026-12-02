@@ -572,7 +572,32 @@ def create_landmarker(model_path):
 # -----------------------------------------------------------------------------
 # Preview drawing
 # -----------------------------------------------------------------------------
-def draw_preview(frame, lm, controller, fps):
+ACCESSIBILITY_SETTINGS_URL = ("x-apple.systempreferences:"
+                              "com.apple.preference.security?Privacy_Accessibility")
+
+
+def has_mouse_permission(prompt=False):
+    """True if macOS lets this app move/click the mouse (Accessibility permission).
+    With prompt=True, macOS shows its permission dialog and adds the app to the
+    Accessibility list. Returns None if it can't be checked."""
+    if sys.platform != "darwin":
+        return True
+    try:
+        import Quartz
+        if prompt and hasattr(Quartz, "CGRequestPostEventAccess"):
+            return bool(Quartz.CGRequestPostEventAccess())
+        if hasattr(Quartz, "CGPreflightPostEventAccess"):
+            return bool(Quartz.CGPreflightPostEventAccess())
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
+        return bool(AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: prompt}))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def draw_preview(frame, lm, controller, fps, mouse_allowed=True):
     h, w = frame.shape[:2]
 
     # Active area box
@@ -601,6 +626,12 @@ def draw_preview(frame, lm, controller, fps):
     if controller.paused:
         cv2.putText(frame, "PAUSED", (w // 2 - 80, h // 2), cv2.FONT_HERSHEY_SIMPLEX, 1.6,
                     (0, 165, 255), 4, cv2.LINE_AA)
+    if not mouse_allowed:
+        cv2.rectangle(frame, (0, h - 64), (w, h), (0, 0, 190), -1)
+        cv2.putText(frame, "MOUSE BLOCKED: turn on GestureControl in", (10, h - 38),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
+        cv2.putText(frame, "Settings > Privacy & Security > Accessibility", (10, h - 12),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
     return frame
 
 
@@ -681,6 +712,13 @@ def main():
     cap = open_camera()
 
     print(f"[info] Screen: {mouse.width}x{mouse.height}  |  backend: {type(mouse).__name__}")
+    mouse_allowed = has_mouse_permission(prompt=True) is not False
+    if not mouse_allowed:
+        print("[warn] No Accessibility permission: the mouse can't be controlled yet.\n"
+              "       Turn on GestureControl (or your terminal app) in System Settings >\n"
+              "       Privacy & Security > Accessibility, then reopen the app.")
+        os.system(f"open '{ACCESSIBILITY_SETTINGS_URL}'")
+    perm_checked = time.monotonic()
     print("[info] Running. Make a fist to pause/resume. Press Q in the preview window to quit.")
 
     t0 = time.monotonic()
@@ -711,6 +749,9 @@ def main():
             if result.hand_landmarks:
                 lm = [(p.x, p.y) for p in result.hand_landmarks[0]]
             controller.update(lm, now)
+            if not mouse_allowed and now - perm_checked > 2:
+                perm_checked = now
+                mouse_allowed = has_mouse_permission() is not False
 
             fps_n += 1
             if now - fps_t >= 0.5:
@@ -718,7 +759,7 @@ def main():
                 fps_t, fps_n = now, 0
 
             if SHOW_PREVIEW:
-                view = draw_preview(frame, lm, controller, fps)
+                view = draw_preview(frame, lm, controller, fps, mouse_allowed)
                 if PREVIEW_SCALE != 1.0:
                     view = cv2.resize(view, None, fx=PREVIEW_SCALE, fy=PREVIEW_SCALE)
                 cv2.imshow(WINDOW_NAME, view)

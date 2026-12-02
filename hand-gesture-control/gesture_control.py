@@ -507,7 +507,24 @@ def ensure_model():
     return path
 
 
+def _stub_matplotlib():
+    """MediaPipe imports matplotlib at load time, only for a 3-D plotting helper this
+    app never calls. Importing the real matplotlib scans system fonts, which is slow
+    and can crash on macOS (KeyError: '_items' in font_manager). Give MediaPipe a
+    harmless placeholder instead."""
+    if "matplotlib" in sys.modules:
+        return
+    import types
+    mpl = types.ModuleType("matplotlib")
+    mpl.__path__ = []          # mark as a package so 'matplotlib.pyplot' can be imported
+    pyplot = types.ModuleType("matplotlib.pyplot")
+    mpl.pyplot = pyplot
+    sys.modules["matplotlib"] = mpl
+    sys.modules["matplotlib.pyplot"] = pyplot
+
+
 def create_landmarker(model_path):
+    _stub_matplotlib()
     import mediapipe as mp
     from mediapipe.tasks import python as mp_tasks
     from mediapipe.tasks.python import vision

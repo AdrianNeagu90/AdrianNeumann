@@ -87,6 +87,8 @@ WINDOW_NAME = "Gesture Control  (Q to quit)"
 # END OF CONFIG
 # =============================================================================
 
+APP_VERSION = "1.4"
+
 import math
 import os
 import sys
@@ -753,6 +755,7 @@ def main():
     cap = open_camera()
 
     print(f"[info] Screen: {mouse.width}x{mouse.height}  |  backend: {type(mouse).__name__}")
+    print(f"[info] GestureControl version {APP_VERSION}")
     log_permission_diagnostics()
     mouse_allowed = has_mouse_permission(prompt=True) is not False
     if not mouse_allowed:

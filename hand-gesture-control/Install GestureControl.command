@@ -12,7 +12,7 @@ APP="$BUILD_DIR/$APP_NAME.app"
 
 if [ -w /Applications ]; then DEST_DIR="/Applications"; else DEST_DIR="$HOME/Applications"; fi
 
-echo "=== Installing $APP_NAME ==="
+echo "=== Installing $APP_NAME (version 1.4) ==="
 
 # ---- 1. Find Python 3 --------------------------------------------------------
 find_python() {
@@ -134,7 +134,11 @@ cp -R "$APP" "$DEST_DIR/"
 rm -rf "$BUILD_DIR"
 xattr -dr com.apple.quarantine "$DEST_DIR/$APP_NAME.app" 2>/dev/null || true
 
-if [ -n "$OLD_HASH" ] && [ "$OLD_HASH" = "$NEW_HASH" ]; then
+# One-time cleanup of permissions left stuck by earlier versions of this installer.
+FORCE_RESET=0
+if [ ! -f "$DATA_DIR/.permissions-reset-v1.4" ]; then FORCE_RESET=1; touch "$DATA_DIR/.permissions-reset-v1.4"; fi
+
+if [ "$FORCE_RESET" = 0 ] && [ -n "$OLD_HASH" ] && [ "$OLD_HASH" = "$NEW_HASH" ]; then
   PERMS_RESET=0   # same app signature: existing permissions keep working
 else
   # A changed app signature no longer matches saved permissions and macOS would

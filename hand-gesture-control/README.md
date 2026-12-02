@@ -19,7 +19,37 @@ The preview window shows the hand landmarks, the current gesture, the FPS, and a
 orange box. **Only the area inside the box is mapped to the full screen**, so small,
 relaxed hand movements reach every corner.
 
-## Setup
+## Install as a Mac app (double-click)
+
+1. Put this folder anywhere on your Mac (for example, unzip `hand-gesture-control.zip` into Downloads).
+2. Double-click **`Install GestureControl.command`**. A Terminal window opens and:
+   - finds Python 3 (install it from [python.org](https://www.python.org/downloads/macos/) or `brew install python` if you don't have it),
+   - installs the dependencies into `~/Library/Application Support/GestureControl`,
+   - builds **GestureControl.app** and puts it in **Applications**.
+
+   If macOS says the file "can't be opened" or comes from an unidentified developer, either go to
+   System Settings → Privacy & Security, scroll down and click **Open Anyway**, or run it from Terminal:
+   ```bash
+   bash ~/Downloads/hand-gesture-control/"Install GestureControl.command"
+   ```
+3. Open **GestureControl** from Applications, Launchpad or Spotlight.
+4. First launch:
+   - Allow **Camera** access when asked.
+   - Go to System Settings → Privacy & Security → **Accessibility** and turn on **GestureControl**
+     (needed to move and click the mouse). If it's not in the list, click **+** and add it from Applications.
+   - Quit the app with **Q** and open it again.
+
+Quit the app with **Q** (or Esc) in its preview window. If it ever stops with an error, a dialog
+shows what happened, and the full log is in `~/Library/Application Support/GestureControl/gesture_control.log`.
+To update the app after changing `gesture_control.py`, double-click the installer again.
+(Rebuilding can make macOS ask for the permissions again.)
+
+To uninstall, delete `GestureControl.app` from Applications and the folder
+`~/Library/Application Support/GestureControl`.
+
+## Run from Terminal instead
+
+### Setup
 
 Requires macOS and Python 3.9 or later (Python 3.11–3.13 recommended).
 
@@ -33,7 +63,7 @@ pip install -r requirements.txt
 The first run downloads the MediaPipe hand model (~8 MB, `hand_landmarker.task`)
 into this folder.
 
-### macOS permissions (one-time)
+#### macOS permissions (one-time)
 
 macOS asks for these the first time. Grant them to the app you run Python from
 (Terminal, iTerm, VS Code, …):
@@ -45,7 +75,7 @@ After changing a permission, **quit and reopen the terminal app** and run the
 program again. If the cursor doesn't move but the preview works, Accessibility is
 the missing permission.
 
-## Run
+#### Run
 
 ```bash
 source .venv/bin/activate

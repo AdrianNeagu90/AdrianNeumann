@@ -1,0 +1,129 @@
+#!/bin/bash
+# Double-click this file in Finder to build GestureControl.app and put it in
+# your Applications folder. Re-run it any time to update the app.
+set -euo pipefail
+
+APP_NAME="GestureControl"
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
+DATA_DIR="$HOME/Library/Application Support/$APP_NAME"
+VENV="$DATA_DIR/venv"
+BUILD_DIR="$(mktemp -d)"
+APP="$BUILD_DIR/$APP_NAME.app"
+
+if [ -w /Applications ]; then DEST_DIR="/Applications"; else DEST_DIR="$HOME/Applications"; fi
+
+echo "=== Installing $APP_NAME ==="
+
+# ---- 1. Find Python 3 --------------------------------------------------------
+find_python() {
+  for p in /opt/homebrew/bin/python3 /usr/local/bin/python3 \
+           /Library/Frameworks/Python.framework/Versions/Current/bin/python3 \
+           "$(command -v python3 || true)" /usr/bin/python3; do
+    if [ -n "$p" ] && [ -x "$p" ] && "$p" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null; then
+      echo "$p"; return 0
+    fi
+  done
+  return 1
+}
+if ! PYTHON="$(find_python)"; then
+  echo
+  echo "Python 3.9+ was not found. Install it from https://www.python.org/downloads/macos/"
+  echo "(or run 'brew install python'), then double-click this installer again."
+  read -n 1 -s -r -p "Press any key to close..."; exit 1
+fi
+echo "Using Python: $PYTHON ($("$PYTHON" --version))"
+
+# ---- 2. Create the virtual environment and install dependencies --------------
+mkdir -p "$DATA_DIR"
+if [ ! -x "$VENV/bin/python" ]; then
+  echo "Creating Python environment in: $DATA_DIR"
+  "$PYTHON" -m venv "$VENV"
+fi
+echo "Installing dependencies (first time takes a minute or two)..."
+"$VENV/bin/python" -m pip install --upgrade pip >/dev/null
+"$VENV/bin/python" -m pip install -r "$SRC_DIR/requirements.txt"
+
+# ---- 3. Build the .app bundle ------------------------------------------------
+echo "Building $APP_NAME.app ..."
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$SRC_DIR/gesture_control.py" "$SRC_DIR/requirements.txt" "$APP/Contents/Resources/"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>$APP_NAME</string>
+  <key>CFBundleDisplayName</key><string>Gesture Control</string>
+  <key>CFBundleIdentifier</key><string>local.gesturecontrol</string>
+  <key>CFBundleVersion</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleExecutable</key><string>$APP_NAME</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSCameraUsageDescription</key><string>Gesture Control uses the camera to track your hand.</string>
+</dict>
+</plist>
+PLIST
+
+cat > "$APP/Contents/MacOS/$APP_NAME" <<'LAUNCHER'
+#!/bin/bash
+# Launcher for GestureControl.app
+DATA_DIR="$HOME/Library/Application Support/GestureControl"
+VENV="$DATA_DIR/venv"
+LOG="$DATA_DIR/gesture_control.log"
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+mkdir -p "$DATA_DIR"
+
+if [ ! -x "$VENV/bin/python" ]; then
+  osascript -e 'display alert "Gesture Control is not set up" message "Double-click \"Install GestureControl.command\" again to finish setup." as critical'
+  exit 1
+fi
+
+export GESTURE_CONTROL_DATA_DIR="$DATA_DIR"
+cd "$DATA_DIR"
+"$VENV/bin/python" "$RES/gesture_control.py" >"$LOG" 2>&1
+STATUS=$?
+if [ $STATUS -ne 0 ]; then
+  MSG="$(grep -E '\[error\]|Error|error' "$LOG" | tail -n 4 | sed 's/"/\\"/g')"
+  [ -z "$MSG" ] && MSG="$(tail -n 4 "$LOG" | sed 's/"/\\"/g')"
+  osascript -e "display alert \"Gesture Control stopped with an error\" message \"$MSG
+
+Full log: $LOG\" as critical"
+fi
+exit $STATUS
+LAUNCHER
+chmod +x "$APP/Contents/MacOS/$APP_NAME"
+
+# App icon (optional)
+if [ -f "$SRC_DIR/icon.png" ] && command -v iconutil >/dev/null; then
+  ICONSET="$BUILD_DIR/AppIcon.iconset"; mkdir -p "$ICONSET"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s "$SRC_DIR/icon.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s*2)) $((s*2)) "$SRC_DIR/icon.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" || true
+fi
+
+# Ad-hoc sign so macOS keeps the Camera/Accessibility permissions stable
+codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+
+# ---- 4. Install into Applications ----------------------------------------------
+mkdir -p "$DEST_DIR"
+rm -rf "$DEST_DIR/$APP_NAME.app"
+cp -R "$APP" "$DEST_DIR/"
+rm -rf "$BUILD_DIR"
+xattr -dr com.apple.quarantine "$DEST_DIR/$APP_NAME.app" 2>/dev/null || true
+
+echo
+echo "Done! $APP_NAME.app is in $DEST_DIR"
+echo
+echo "First launch: allow Camera access when asked, then go to"
+echo "System Settings > Privacy & Security > Accessibility and turn on $APP_NAME"
+echo "(needed to move the mouse). Then quit and reopen the app."
+echo
+open -R "$DEST_DIR/$APP_NAME.app"
+read -n 1 -s -r -p "Press any key to close this window..."
+echo

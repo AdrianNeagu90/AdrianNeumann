@@ -485,7 +485,11 @@ class GestureController:
 # MediaPipe setup
 # -----------------------------------------------------------------------------
 def ensure_model():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), MODEL_FILENAME)
+    # The .app launcher sets GESTURE_CONTROL_DATA_DIR so the model is stored
+    # outside the app bundle; otherwise it lives next to this script.
+    data_dir = os.environ.get("GESTURE_CONTROL_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(data_dir, exist_ok=True)
+    path = os.path.join(data_dir, MODEL_FILENAME)
     if not os.path.exists(path):
         print(f"[info] Downloading hand tracking model (~8 MB) to {path} ...")
         try:

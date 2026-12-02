@@ -43,19 +43,21 @@ SENSITIVITY = 1.0                   # >1 = smaller box = less hand movement need
 # SMOOTHING_MIN_CUTOFF: lower = smoother/steadier when the hand is still
 #                       (but slightly laggier). Try 0.5 .. 3.0
 # SMOOTHING_BETA:       higher = less lag during fast movements. Try 0.001 .. 0.05
-SMOOTHING_MIN_CUTOFF = 1.2
-SMOOTHING_BETA = 0.015
-CURSOR_DEADZONE_PX = 1.5            # ignore movements smaller than this (screen points)
+SMOOTHING_MIN_CUTOFF = 0.5
+SMOOTHING_BETA = 0.008
+CURSOR_DEADZONE_PX = 3.0            # ignore movements smaller than this (screen points)
 
 # --- Pinch / click -----------------------------------------------------------
 # Pinch distances are relative to hand size (wrist -> middle-finger knuckle),
 # so they work at any distance from the camera.
 PINCH_ON_DISTANCE = 0.28            # fingers closer than this = pinched
 PINCH_OFF_DISTANCE = 0.40           # must open wider than this to release (hysteresis)
-DRAG_HOLD_TIME = 0.35               # seconds a pinch must be held to start a drag
+DRAG_HOLD_TIME = 0.6                # seconds a pinch must be held to start a drag
 CLICK_COOLDOWN = 0.35               # minimum seconds between clicks (prevents doubles)
-DOUBLE_CLICK_WINDOW = 0.7           # a 2nd quick pinch within this many seconds = double click
-DOUBLE_CLICK_MAX_MOVE_PX = 40       # ...if the cursor stayed this close to the 1st click
+DOUBLE_CLICK_WINDOW = 1.0           # a 2nd quick pinch within this many seconds = double click
+DOUBLE_CLICK_MAX_MOVE_PX = 80       # ...if the cursor stayed this close to the 1st click
+CLICK_STICKY_TIME = 0.8             # after a click the cursor holds still this long...
+CLICK_STICKY_PX = 60                # ...unless the hand moves it farther than this
 FREEZE_CURSOR_WHILE_CLICKING = True # hold the cursor still during a quick pinch
 CLICK_REWIND_TIME = 0.08            # snap back to where the cursor was this long before
                                     # the pinch (undoes drift while fingers close)
@@ -87,7 +89,7 @@ WINDOW_NAME = "Gesture Control  (Q to quit)"
 # END OF CONFIG
 # =============================================================================
 
-APP_VERSION = "1.5"
+APP_VERSION = "1.6"
 
 import math
 import os
@@ -324,6 +326,8 @@ class GestureController:
         self.last_click = 0.0
         self.last_left_click = -1.0
         self.last_left_click_pos = (0.0, 0.0)
+        self.sticky_pos = None                   # cursor held here briefly after a click
+        self.sticky_until = 0.0
 
         self.scroll_anchor_y = None
         self.scroll_accum = 0.0
@@ -337,6 +341,14 @@ class GestureController:
     def _move_cursor(self, px, py, t):
         sx, sy = map_to_screen(px, py, self.mouse.width, self.mouse.height)
         sx, sy = self.fx(sx, t), self.fy(sy, t)
+        if self.sticky_pos is not None:
+            # Right after a click, hold the cursor still (so a double click lands on
+            # the same spot) unless the hand clearly moves away.
+            if (t < self.sticky_until and not self.dragging and
+                    math.hypot(sx - self.sticky_pos[0], sy - self.sticky_pos[1]) < CLICK_STICKY_PX):
+                self.history.append((t, self.mouse.x, self.mouse.y))
+                return
+            self.sticky_pos = None
         if math.hypot(sx - self.mouse.x, sy - self.mouse.y) >= CURSOR_DEADZONE_PX:
             self.mouse.move(sx, sy)
         self.history.append((t, self.mouse.x, self.mouse.y))
@@ -472,11 +484,13 @@ class GestureController:
                 self.last_click = t
                 self.last_left_click = -1.0      # a 3rd pinch starts a new click
                 self.gesture = "Double click"
+                self.sticky_pos, self.sticky_until = (lx, ly), t + CLICK_STICKY_TIME
             elif not self.dragging and self._can_click(t):
                 self.mouse.left_click()
                 self.last_click = t
                 self.last_left_click = t
                 self.last_left_click_pos = (self.mouse.x, self.mouse.y)
+                self.sticky_pos, self.sticky_until = self.last_left_click_pos, t + CLICK_STICKY_TIME
                 self.gesture = "Left click"
             else:
                 self.gesture = "Drop" if self.dragging else "Pointer"

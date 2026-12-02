@@ -10,6 +10,7 @@ Python 3, OpenCV, MediaPipe hand tracking, and Quartz mouse events.
 | Point with your index finger and move it | Move the cursor |
 | Quick pinch (thumb + index) | Left click |
 | Two quick pinches in a row | Double click (open a folder or file) |
+| Touch thumb to pinky (other fingers up) | Double click in one move (open a folder or file) |
 | Pinch, hold about 0.35 s, move, release | Click and drag, then drop |
 | Pinch thumb + middle finger | Right click |
 | Index + middle finger up, move the hand up/down | Scroll |

@@ -12,6 +12,7 @@ Control your Mac's mouse with hand gestures seen by the built-in webcam.
     Two quick pinches                        Double click (open files/folders)
     Pinch and hold, move, release            Click and drag, release to drop
     Pinch thumb + middle finger              Right click
+    Touch thumb to pinky                     Double click (open files/folders)
     Index + middle up, move hand up/down     Scroll
     Closed fist (hold briefly)               Pause / resume tracking
 
@@ -36,7 +37,7 @@ MIRROR_CAMERA = True        # mirror the image so moving right moves the cursor 
 # you don't have to stretch your arm to the frame edges. Values are fractions
 # of the frame (0..1). The box is drawn in the preview window.
 ACTIVE_AREA_CENTER = (0.50, 0.45)   # (x, y) centre of the box
-ACTIVE_AREA_SIZE = (0.75, 0.70)     # (width, height) of the box at sensitivity 1.0
+ACTIVE_AREA_SIZE = (0.90, 0.80)     # (width, height) of the box at sensitivity 1.0
 SENSITIVITY = 1.0                   # >1 = smaller box = less hand movement needed
 
 # --- Smoothing (One Euro filter) ---------------------------------------------
@@ -89,7 +90,7 @@ WINDOW_NAME = "Gesture Control  (Q to quit)"
 # END OF CONFIG
 # =============================================================================
 
-APP_VERSION = "1.7"
+APP_VERSION = "1.8"
 
 import math
 import os
@@ -323,6 +324,7 @@ class GestureController:
         self.pinch_offset = (0.0, 0.0)           # keeps cursor from jumping during drag
 
         self.right_pinching = False
+        self.pinky_pinching = False             # thumb + pinky = double click
         self.last_click = 0.0
         self.last_left_click = -1.0
         self.last_left_click_pos = (0.0, 0.0)
@@ -374,6 +376,7 @@ class GestureController:
         """Call when the hand disappears or tracking pauses."""
         self._end_pinch()
         self.right_pinching = False
+        self.pinky_pinching = False
         self.scroll_anchor_y = None
         self._reset_filters()
 
@@ -393,6 +396,7 @@ class GestureController:
         pinky_up = finger_extended(lm, PINKY_TIP, PINKY_PIP)
         d_index = dist(lm[THUMB_TIP], lm[INDEX_TIP]) / size
         d_middle = dist(lm[THUMB_TIP], lm[MIDDLE_TIP]) / size
+        d_pinky = dist(lm[THUMB_TIP], lm[PINKY_TIP]) / size
 
         # ---- Fist: pause / resume ------------------------------------------------
         is_fist = all(finger_curled(lm, tip, mcp) for tip, mcp in
@@ -444,9 +448,30 @@ class GestureController:
             self.scroll_anchor_y = None
             self._reset_filters()   # don't let the cursor jump after scrolling
 
+        # ---- Double click: thumb + pinky ------------------------------------------
+        if not self.pinching:
+            # middle finger must be up, so a folded hand while pointing can't trigger it
+            if middle_up and d_pinky < PINCH_ON_DISTANCE and d_pinky < d_index and d_pinky < d_middle:
+                if not self.pinky_pinching:
+                    self.pinky_pinching = True
+                    if self._can_click(t):
+                        self.mouse.left_click()
+                        self.mouse.left_double_click()
+                        self.last_click = t
+                        self.last_left_click = -1.0
+                        self.sticky_pos = (self.mouse.x, self.mouse.y)
+                        self.sticky_until = t + CLICK_STICKY_TIME
+                self.gesture = "Double click"
+                return self.gesture
+            if self.pinky_pinching and d_pinky > PINCH_OFF_DISTANCE:
+                self.pinky_pinching = False
+            if self.pinky_pinching:
+                self.gesture = "Double click"
+                return self.gesture
+
         # ---- Right click: thumb + middle pinch -----------------------------------
         if not self.pinching:
-            if d_middle < PINCH_ON_DISTANCE and d_middle < d_index:
+            if d_middle < PINCH_ON_DISTANCE and d_middle < d_index and d_middle < d_pinky:
                 if not self.right_pinching:
                     self.right_pinching = True
                     if self._can_click(t):

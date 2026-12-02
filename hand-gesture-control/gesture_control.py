@@ -578,23 +578,64 @@ ACCESSIBILITY_SETTINGS_URL = ("x-apple.systempreferences:"
 
 def has_mouse_permission(prompt=False):
     """True if macOS lets this app move/click the mouse (Accessibility permission).
-    With prompt=True, macOS shows its permission dialog and adds the app to the
-    Accessibility list. Returns None if it can't be checked."""
+    With prompt=True, macOS is asked to show its permission dialog and to add the
+    app to the Accessibility list. Returns None if it can't be checked."""
     if sys.platform != "darwin":
         return True
+    results = []
     try:
-        import Quartz
-        if prompt and hasattr(Quartz, "CGRequestPostEventAccess"):
-            return bool(Quartz.CGRequestPostEventAccess())
-        if hasattr(Quartz, "CGPreflightPostEventAccess"):
-            return bool(Quartz.CGPreflightPostEventAccess())
+        from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
+        results.append(bool(AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: prompt})))
     except Exception:  # noqa: BLE001
         pass
     try:
-        from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
-        return bool(AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: prompt}))
+        import Quartz
+        if prompt and not any(results) and hasattr(Quartz, "CGRequestPostEventAccess"):
+            results.append(bool(Quartz.CGRequestPostEventAccess()))
+        elif hasattr(Quartz, "CGPreflightPostEventAccess"):
+            results.append(bool(Quartz.CGPreflightPostEventAccess()))
     except Exception:  # noqa: BLE001
-        return None
+        pass
+    return any(results) if results else None
+
+
+def log_permission_diagnostics():
+    """Write how macOS sees this process to the log (helps debug permission issues)."""
+    if sys.platform != "darwin":
+        return
+    lines = [f"python={sys.executable} ({sys.version.split()[0]})"]
+    try:
+        from AppKit import NSBundle
+        b = NSBundle.mainBundle()
+        lines.append(f"main bundle={b.bundleIdentifier()} at {b.bundlePath()}")
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"main bundle=? ({e})")
+    try:
+        from ApplicationServices import AXIsProcessTrusted
+        lines.append(f"AXIsProcessTrusted={bool(AXIsProcessTrusted())}")
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"AXIsProcessTrusted=? ({e})")
+    try:
+        import Quartz
+        lines.append(f"CGPreflightPostEventAccess={bool(Quartz.CGPreflightPostEventAccess())}")
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"CGPreflightPostEventAccess=? ({e})")
+    try:
+        import subprocess
+        chain, pid = [], os.getpid()
+        while pid > 1 and len(chain) < 8:
+            out = subprocess.run(["ps", "-o", "ppid=,comm=", "-p", str(pid)],
+                                 capture_output=True, text=True).stdout.strip()
+            if not out:
+                break
+            ppid, comm = out.split(None, 1)
+            chain.append(f"{pid}:{comm}")
+            pid = int(ppid)
+        lines.append("process chain=" + " <- ".join(chain))
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"process chain=? ({e})")
+    for line in lines:
+        print(f"[diag] {line}")
 
 
 def draw_preview(frame, lm, controller, fps, mouse_allowed=True):
@@ -712,6 +753,7 @@ def main():
     cap = open_camera()
 
     print(f"[info] Screen: {mouse.width}x{mouse.height}  |  backend: {type(mouse).__name__}")
+    log_permission_diagnostics()
     mouse_allowed = has_mouse_permission(prompt=True) is not False
     if not mouse_allowed:
         print("[warn] No Accessibility permission: the mouse can't be controlled yet.\n"

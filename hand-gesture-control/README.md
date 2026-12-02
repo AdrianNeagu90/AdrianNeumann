@@ -9,6 +9,7 @@ Python 3, OpenCV, MediaPipe hand tracking, and Quartz mouse events.
 |---|---|
 | Point with your index finger and move it | Move the cursor |
 | Quick pinch (thumb + index) | Left click |
+| Two quick pinches in a row | Double click (open a folder or file) |
 | Pinch, hold about 0.35 s, move, release | Click and drag, then drop |
 | Pinch thumb + middle finger | Right click |
 | Index + middle finger up, move the hand up/down | Scroll |
@@ -102,6 +103,7 @@ All settings are in the **CONFIG** section at the top of `gesture_control.py`:
 | `PINCH_ON_DISTANCE` / `PINCH_OFF_DISTANCE` | How close fingers must be to pinch, and how far to release |
 | `DRAG_HOLD_TIME` | How long to hold a pinch before it becomes a drag |
 | `CLICK_COOLDOWN` | Minimum time between clicks (prevents double-firing) |
+| `DOUBLE_CLICK_WINDOW` | Max time between two pinches to count as a double click |
 | `CLICK_REWIND_TIME` | Undoes the small cursor drift while your fingers close for a click |
 | `SCROLL_SENSITIVITY` / `SCROLL_INVERT` | Scroll speed and direction |
 | `FIST_HOLD_TIME` | How long to hold a fist to pause/resume |

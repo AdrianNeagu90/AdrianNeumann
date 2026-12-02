@@ -9,6 +9,7 @@ Control your Mac's mouse with hand gestures seen by the built-in webcam.
     ---------------------------------------  ------------------------------
     Point with index finger, move it         Move the cursor
     Quick pinch (thumb + index)              Left click
+    Two quick pinches                        Double click (open files/folders)
     Pinch and hold, move, release            Click and drag, release to drop
     Pinch thumb + middle finger              Right click
     Index + middle up, move hand up/down     Scroll
@@ -53,6 +54,8 @@ PINCH_ON_DISTANCE = 0.28            # fingers closer than this = pinched
 PINCH_OFF_DISTANCE = 0.40           # must open wider than this to release (hysteresis)
 DRAG_HOLD_TIME = 0.35               # seconds a pinch must be held to start a drag
 CLICK_COOLDOWN = 0.35               # minimum seconds between clicks (prevents doubles)
+DOUBLE_CLICK_WINDOW = 0.7           # a 2nd quick pinch within this many seconds = double click
+DOUBLE_CLICK_MAX_MOVE_PX = 40       # ...if the cursor stayed this close to the 1st click
 FREEZE_CURSOR_WHILE_CLICKING = True # hold the cursor still during a quick pinch
 CLICK_REWIND_TIME = 0.08            # snap back to where the cursor was this long before
                                     # the pinch (undoes drift while fingers close)
@@ -152,6 +155,15 @@ class QuartzMouse:
         self.left_press()
         self.left_release()
 
+    def left_double_click(self):
+        # The 1st click was already sent; macOS recognises a double click when the
+        # 2nd down/up pair carries click state 2.
+        Q = self.Q
+        for event_type in (Q.kCGEventLeftMouseDown, Q.kCGEventLeftMouseUp):
+            ev = Q.CGEventCreateMouseEvent(None, event_type, (self.x, self.y), Q.kCGMouseButtonLeft)
+            Q.CGEventSetIntegerValueField(ev, Q.kCGMouseEventClickState, 2)
+            Q.CGEventPost(Q.kCGHIDEventTap, ev)
+
     def right_click(self):
         Q = self.Q
         self._post(Q.kCGEventRightMouseDown, Q.kCGMouseButtonRight)
@@ -189,6 +201,9 @@ class PyAutoGUIMouse:
 
     def left_click(self):
         self.g.click(button="left", _pause=False)
+
+    def left_double_click(self):
+        self.g.click(button="left", _pause=False)   # 1st click already sent
 
     def right_click(self):
         self.g.click(button="right", _pause=False)
@@ -305,6 +320,8 @@ class GestureController:
 
         self.right_pinching = False
         self.last_click = 0.0
+        self.last_left_click = -1.0
+        self.last_left_click_pos = (0.0, 0.0)
 
         self.scroll_anchor_y = None
         self.scroll_accum = 0.0
@@ -443,9 +460,21 @@ class GestureController:
                 self.mouse.move(*self.frozen_pos)
         elif self.pinching and d_index > PINCH_OFF_DISTANCE:
             # Pinch released
-            if not self.dragging and self._can_click(t):
+            lx, ly = self.last_left_click_pos
+            is_double = (not self.dragging
+                         and t - self.last_left_click <= DOUBLE_CLICK_WINDOW
+                         and math.hypot(self.mouse.x - lx, self.mouse.y - ly) <= DOUBLE_CLICK_MAX_MOVE_PX)
+            if is_double:
+                self.mouse.move(lx, ly)          # land exactly on the first click
+                self.mouse.left_double_click()
+                self.last_click = t
+                self.last_left_click = -1.0      # a 3rd pinch starts a new click
+                self.gesture = "Double click"
+            elif not self.dragging and self._can_click(t):
                 self.mouse.left_click()
                 self.last_click = t
+                self.last_left_click = t
+                self.last_left_click_pos = (self.mouse.x, self.mouse.y)
                 self.gesture = "Left click"
             else:
                 self.gesture = "Drop" if self.dragging else "Pointer"

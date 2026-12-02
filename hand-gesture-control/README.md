@@ -130,8 +130,10 @@ All settings are in the **CONFIG** section at the top of `gesture_control.py`:
 
 ## Troubleshooting
 
-- **"Could not open the camera"**: grant Camera permission (see above). Close other apps
-  that use the camera, or try `CAMERA_INDEX = 1`.
+- **"Could not open the camera"**: the app opens the Camera settings for you. Turn on
+  **GestureControl** there and reopen the app. If it's already on, close other apps using the
+  camera (FaceTime, Zoom, Photo Booth) or set `CAMERA_INDEX = 1`. Still stuck? Run
+  `tccutil reset Camera local.gesturecontrol` in Terminal and open the app again, so macOS asks fresh.
 - **SSL error while downloading the model** (python.org Python): run
   `/Applications/Python 3.x/Install Certificates.command`, or download the model manually
   from the URL in the error message and save it as `hand_landmarker.task` next to the script.

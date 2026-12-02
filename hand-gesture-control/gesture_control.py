@@ -578,17 +578,66 @@ def draw_preview(frame, lm, controller, fps):
 # -----------------------------------------------------------------------------
 # Main loop
 # -----------------------------------------------------------------------------
+CAMERA_SETTINGS_URL = "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"
+
+
+def ensure_camera_permission():
+    """Ask macOS for camera access and wait for the answer.
+    Returns True (granted), False (denied) or None (couldn't check)."""
+    if sys.platform != "darwin":
+        return True
+    try:
+        import AVFoundation as AVF
+    except ImportError:
+        return None
+    media = AVF.AVMediaTypeVideo
+    status = AVF.AVCaptureDevice.authorizationStatusForMediaType_(media)
+    # 0 = not asked yet, 1 = restricted, 2 = denied, 3 = allowed
+    if status == 0:
+        print("[info] Asking for camera permission - click Allow in the macOS dialog.")
+        answer = {}
+        AVF.AVCaptureDevice.requestAccessForMediaType_completionHandler_(
+            media, lambda granted: answer.setdefault("granted", bool(granted)))
+        deadline = time.monotonic() + 120
+        while "granted" not in answer and time.monotonic() < deadline:
+            time.sleep(0.1)
+        status = AVF.AVCaptureDevice.authorizationStatusForMediaType_(media)
+    return status == 3
+
+
+def camera_error(message):
+    if sys.platform == "darwin":
+        os.system(f"open '{CAMERA_SETTINGS_URL}'")
+    sys.exit(
+        f"[error] {message}\n"
+        "Turn on camera access for GestureControl (or your terminal app) in\n"
+        "System Settings > Privacy & Security > Camera, then open it again."
+    )
+
+
 def open_camera():
+    if ensure_camera_permission() is False:
+        camera_error("Camera access was denied.")
+
     backend = cv2.CAP_AVFOUNDATION if sys.platform == "darwin" else cv2.CAP_ANY
-    cap = cv2.VideoCapture(CAMERA_INDEX, backend)
+    # Retry for a few seconds: right after permission is granted, or while another
+    # app releases the camera, the first attempts can fail.
+    deadline = time.monotonic() + 8
+    while True:
+        cap = cv2.VideoCapture(CAMERA_INDEX, backend)
+        if cap.isOpened():
+            ok, _ = cap.read()
+            if ok:
+                break
+        cap.release()
+        if time.monotonic() > deadline:
+            camera_error(
+                f"Could not open the camera (index {CAMERA_INDEX}). If permission is on, "
+                "close other apps using the camera (FaceTime, Zoom, Photo Booth...) "
+                "or try CAMERA_INDEX = 1.")
+        time.sleep(0.5)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
-    if not cap.isOpened():
-        sys.exit(
-            "[error] Could not open the camera.\n"
-            "Grant camera access to your terminal app in\n"
-            "System Settings > Privacy & Security > Camera, then run again."
-        )
     return cap
 
 

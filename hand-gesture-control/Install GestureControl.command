@@ -68,13 +68,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-cat > "$APP/Contents/MacOS/$APP_NAME" <<'LAUNCHER'
+cat > "$APP/Contents/Resources/launch.sh" <<'LAUNCHER'
 #!/bin/bash
 # Launcher for GestureControl.app
 DATA_DIR="$HOME/Library/Application Support/GestureControl"
 VENV="$DATA_DIR/venv"
 LOG="$DATA_DIR/gesture_control.log"
-RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+RES="$(cd "$(dirname "$0")/.." && pwd)/Resources"
 mkdir -p "$DATA_DIR"
 
 if [ ! -x "$VENV/bin/python" ]; then
@@ -95,6 +95,16 @@ Full log: $LOG\" as critical"
 fi
 exit $STATUS
 LAUNCHER
+chmod +x "$APP/Contents/Resources/launch.sh"
+
+# Main executable: a compiled launcher (so macOS ties Camera/Accessibility
+# permissions to GestureControl). Falls back to the shell script without a compiler.
+if xcode-select -p >/dev/null 2>&1 && cc -O2 -o "$APP/Contents/MacOS/$APP_NAME" "$SRC_DIR/launcher.c" 2>/dev/null; then
+  echo "Built native launcher."
+else
+  echo "No C compiler found; using a script launcher (camera prompts may be less reliable)."
+  cp "$APP/Contents/Resources/launch.sh" "$APP/Contents/MacOS/$APP_NAME"
+fi
 chmod +x "$APP/Contents/MacOS/$APP_NAME"
 
 # App icon (optional)
@@ -116,6 +126,11 @@ rm -rf "$DEST_DIR/$APP_NAME.app"
 cp -R "$APP" "$DEST_DIR/"
 rm -rf "$BUILD_DIR"
 xattr -dr com.apple.quarantine "$DEST_DIR/$APP_NAME.app" 2>/dev/null || true
+
+# A rebuilt app has a new signature, so permissions saved for the old build no
+# longer match and macOS silently denies them. Clear them so macOS asks again.
+tccutil reset Camera local.gesturecontrol >/dev/null 2>&1 || true
+tccutil reset Accessibility local.gesturecontrol >/dev/null 2>&1 || true
 
 echo
 echo "Done! $APP_NAME.app is in $DEST_DIR"
